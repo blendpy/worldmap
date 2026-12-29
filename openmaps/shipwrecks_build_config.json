@@ -1,0 +1,13 @@
+{
+  "adm_named_only": true,
+  "adm_skip_dead": false,
+  "adm_skip_obstructions": true,
+  "admiralty_path": "/home/billx/WORK/VIBE Start/worldmap/openmaps/Wrecks.txt",
+  "build_t4_pmtiles": true,
+  "check_related": true,
+  "limit": 15000,
+  "merge_admiralty": true,
+  "min_sitelinks": 1,
+  "require_wiki": true,
+  "t4_out_dir": "/home/billx/streams_export"
+}

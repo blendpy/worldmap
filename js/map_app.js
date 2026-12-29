@@ -418,11 +418,11 @@ map.on('click', (e) => {
         isLayerVisible('lyr-opensatellites') ||
         isLayerVisible('lyr-oc-lines') ||
         (typeof isOpenWikiVisible === 'function' && isOpenWikiVisible()) ||
-        (typeof isOpenWatershedVisible === 'function' && isOpenWatershedVisible())
+        (typeof isOpenWatershedVisible === 'function' && isOpenWatershedVisible()) ||
+        (typeof isOpenShipwrecksVisible === 'function' && isOpenShipwrecksVisible())
     ) {
         return;
     }
-
 
 
     if (e.defaultPrevented || e.originalEvent?._skipMapInspect) return;

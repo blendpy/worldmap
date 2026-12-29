@@ -503,20 +503,7 @@
             </label>
         </div>
 
-        <!-- Row 7: Global Ocean Currents (checkbox on the left) -->
-        <div class="layer-controls space-y-1.5 pt-1 border-t border-slate-200/80">
-            <label class="flex items-center gap-1.5 text-[10.5px] font-medium text-slate-700 cursor-pointer select-none" title="Warm/cold gyres &amp; flow streaks">
-                <input type="checkbox" id="toggle-oceancurrents" autocomplete="off" onchange="toggleOceanCurrentsLayer(this.checked)" class="w-3.5 h-3.5 accent-orange-500 rounded cursor-pointer" />
-                <i class="fa-solid fa-water text-orange-500 text-[10px]"></i>
-                <span>
-                    Global Ocean Currents
-                    <span id="oceancurrents-date-label" class="font-normal text-slate-500"></span>
-                </span>
-            </label>
-            <div id="oceancurrents-mode-info" class="text-[10px] font-mono-code text-slate-500 bg-white border border-slate-200 rounded px-2 py-1">
-                Data: <b class="text-slate-700">Loading...</b>
-            </div>
-        </div>
+        
     </div>
 
     <!-- Airports & Flight Routes (Exclusive Clickable Group) -->
@@ -699,9 +686,91 @@ onfocus="handleSatCategoryFocus('sat-cat-radio-alt', this.value)"
                 </button>
             </div>
         </div>
-
-
     </div>
+
+
+    <!-- Global Ocean Currents (Exclusive Clickable Group) -->
+    <div class="layer-card p-3 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2">
+        <div class="flex items-start justify-between gap-2">
+            <div>
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-water text-orange-500 text-xs"></i>
+                    <span class="text-xs font-bold text-slate-800">
+                        Global Ocean Currents
+                        <span id="oceancurrents-date-label" class="font-normal text-slate-500"></span>
+                    </span>
+                </div>
+                <p class="layer-subtitle text-[11px] text-slate-500 mt-0.5">Warm/cold gyres &amp; flow streaks</p>
+            </div>
+            <input type="checkbox" id="toggle-oceancurrents" autocomplete="off"
+                title="Exclusive clickable layer (turns off Watersheds, Airports, Satellites &amp; Shipwrecks)"
+                onchange="handleExclusiveOverlayToggle('oceancurrents', this.checked)"
+                class="layer-toggle radio-check text-orange-500 mt-0.5 cursor-pointer" />
+        </div>
+
+        <div class="layer-controls space-y-2 pt-1">
+            <div id="oceancurrents-mode-info" class="text-[10px] font-mono-code text-slate-500 bg-white border border-slate-200 rounded px-2 py-1">
+                Data: <b class="text-slate-700">Loading...</b>
+            </div>
+        </div>
+    </div>
+
+    <!-- Global Shipwrecks (Exclusive Clickable Group) -->
+    <div class="layer-card p-3 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2">
+        <div class="flex items-start justify-between gap-2">
+            <div>
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-anchor text-rose-600 text-xs"></i>
+                    <span class="text-xs font-bold text-slate-800">
+                        Global Shipwrecks
+                        <span id="shipwrecks-date-label" class="font-normal text-slate-500"></span>
+                    </span>
+                </div>
+                <p class="layer-subtitle text-[11px] text-slate-500 mt-0.5">Wikidata + UKHO Admiralty wrecks (T1–T3 JS + T4 z8+)</p>
+            </div>
+            <input type="checkbox" id="toggle-shipwrecks" autocomplete="off"
+                title="Exclusive clickable layer (turns off Watersheds, Airports, Satellites &amp; Ocean Currents)"
+                onchange="handleExclusiveOverlayToggle('shipwrecks', this.checked)"
+                class="layer-toggle radio-check text-rose-600 mt-0.5 cursor-pointer" />
+        </div>
+
+        <div class="layer-controls space-y-1.5 pt-1">
+            <div class="flex items-center gap-1.5">
+                <span class="text-[10px] text-slate-500 shrink-0">Category:</span>
+                <select id="sw-category-select" autocomplete="off"
+                    onchange="setShipwreckCategory(this.value)"
+                    class="flex-1 px-2 py-1 text-[11px] bg-white border border-slate-300 rounded-md focus:outline-none focus:border-rose-500">
+                    <option value="-1" selected>All Categories</option>
+                    <option value="0">Warship / Submarine</option>
+                    <option value="1">Passenger / Liner</option>
+                    <option value="2">Cargo / Merchant</option>
+                    <option value="3">Historic / Sailing</option>
+                    <option value="4">Small Craft / Fishing</option>
+                    <option value="5">Other / Unknown</option>
+                </select>
+            </div>
+
+            <div class="flex items-center justify-between gap-2 text-[10.5px] text-slate-700 pt-1 border-t border-slate-200/80">
+                <label class="flex items-center gap-1.5 font-medium cursor-pointer select-none"
+                    title="Show unmatched UKHO Admiralty wrecks at zoom 8+ (PMTiles)">
+                    <input type="checkbox" id="toggle-sw-t4" checked autocomplete="off"
+                        onchange="toggleShipwreckT4(this.checked)"
+                        class="w-3.5 h-3.5 accent-rose-600 rounded cursor-pointer" />
+                    <span>Admiralty T4</span>
+                    <span class="text-[9.5px] font-mono-code text-slate-400">z8+</span>
+                </label>
+                <label class="flex items-center gap-1 text-[10px] font-medium text-slate-700 cursor-pointer select-none"
+                    title="Show non-overlapping shipwreck names">
+                    <input type="checkbox" id="toggle-sw-labels" checked autocomplete="off"
+                        onchange="toggleShipwreckLabels(this.checked)"
+                        class="w-3 h-3 accent-rose-600 rounded cursor-pointer" />
+                    <span>Labels</span>
+                </label>
+            </div>
+        </div>
+    </div>
+
+
 
     <!-- Hillshade Enhancement (AWS Terrarium across all basemaps — defaults ON) -->
     <div class="layer-card p-3 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2">
@@ -868,7 +937,7 @@ onfocus="handleSatCategoryFocus('sat-cat-radio-alt', this.value)"
                         </div>
                         
                         <div id="wiki-summary-body" class="text-xs text-slate-500 leading-relaxed">
-                            Click an airport, waterfall, dam, or Wiki-Place marker on the map to view its Wikipedia summary here.
+                            Click an airport, waterfall, dam, shipwreck, or Wiki-Place marker on the map to view its Wikipedia summary here.
                         </div>
                     </div>
 
@@ -981,7 +1050,6 @@ onfocus="handleSatCategoryFocus('sat-cat-radio-alt', this.value)"
     <script src="./js/openclouds.js"></script>
     <script src="./js/openwiki.js"></script>
     <script src="./js/opendraw.js"></script>
-    <script src="./js/bettermaps.js"></script>
 
     <!-- Lazy-Loader Stubs & Exclusive Clickable Overlay Coordinator -->
     <script>
@@ -1181,13 +1249,13 @@ onfocus="handleSatCategoryFocus('sat-cat-radio-alt', this.value)"
                 if (sel) window.setSatelliteGroup(sel.value);
             };
 
-window.handleSatCategoryFocus = function (radioId, value) {
-    const radio = document.getElementById(radioId);
-    if (radio && !radio.checked) {
-        radio.checked = true;
-        window.setSatelliteGroup(value);
-    }
-};
+            window.handleSatCategoryFocus = function (radioId, value) {
+                const radio = document.getElementById(radioId);
+                if (radio && !radio.checked) {
+                    radio.checked = true;
+                    window.setSatelliteGroup(value);
+                }
+            };
 
             window.handleSatCategorySelect = function (radioId, value) {
                 const radio = document.getElementById(radioId);
@@ -1206,7 +1274,6 @@ window.handleSatCategoryFocus = function (radioId, value) {
                 }
             };
             window.setSatelliteGroup = stubSetSatGroup;
-
 
             const stubSetSatSpeed = async function (speed) {
                 try {
@@ -1277,11 +1344,63 @@ window.handleSatCategoryFocus = function (radioId, value) {
             };
             window.toggleWatershedLayer = stubToggleWatershed;
 
-            // Exclusive Clickable Overlay Coordinator (Airports / Satellites / Watersheds)
+            // 5. Global Shipwrecks (lazy-loads shipwrecks_data.js + openshipwrecks.js)
+            const shipwrecks = makeEnsure(
+                'shipwrecks',
+                ['./openmaps/shipwrecks_data.js', './js/openshipwrecks.js'],
+                'Global Shipwrecks'
+            );
+
+            const stubToggleShipwrecks = async function (checked) {
+                if (!checked && !shipwrecks.isReady()) return;
+                try {
+                    await shipwrecks.ensure();
+                    if (typeof window.toggleShipwrecksLayer !== 'function' || window.toggleShipwrecksLayer === stubToggleShipwrecks) {
+                        throw new Error('openshipwrecks.js did not expose toggleShipwrecksLayer');
+                    }
+                    const chk = document.getElementById('toggle-shipwrecks');
+                    const nowChecked = chk ? chk.checked : checked;
+                    window.toggleShipwrecksLayer(nowChecked);
+                } catch (err) {
+                    console.warn('Shipwrecks bundle not ready yet:', err.message);
+                    if (typeof showStatus === 'function') {
+                        showStatus(`Shipwrecks: ${err.message}`, true);
+                    }
+                }
+            };
+            window.toggleShipwrecksLayer = stubToggleShipwrecks;
+
+            const stubSetShipwreckCategory = async function (cat) {
+                if (!shipwrecks.isReady()) return;
+                if (typeof window.setShipwreckCategory === 'function' && window.setShipwreckCategory !== stubSetShipwreckCategory) {
+                    window.setShipwreckCategory(cat);
+                }
+            };
+            window.setShipwreckCategory = stubSetShipwreckCategory;
+
+            const stubToggleShipwreckT4 = function (checked) {
+                if (!shipwrecks.isReady()) return;
+                if (typeof window.toggleShipwreckT4 === 'function' && window.toggleShipwreckT4 !== stubToggleShipwreckT4) {
+                    window.toggleShipwreckT4(checked);
+                }
+            };
+            window.toggleShipwreckT4 = stubToggleShipwreckT4;
+
+            const stubToggleShipwreckLabels = function (checked) {
+                if (!shipwrecks.isReady()) return;
+                if (typeof window.toggleShipwreckLabels === 'function' && window.toggleShipwreckLabels !== stubToggleShipwreckLabels) {
+                    window.toggleShipwreckLabels(checked);
+                }
+            };
+            window.toggleShipwreckLabels = stubToggleShipwreckLabels;
+
+            // Exclusive Clickable Overlay Coordinator
             const EXCLUSIVE_OVERLAYS = [
-                { key: 'openflights', checkboxId: 'toggle-openflights', toggleFn: 'toggleOpenFlightsLayer' },
-                { key: 'satellites',  checkboxId: 'toggle-satellites',  toggleFn: 'toggleSatellitesLayer' },
-                { key: 'watershed',   checkboxId: 'toggle-watershed',   toggleFn: 'toggleWatershedLayer' }
+                { key: 'openflights',   checkboxId: 'toggle-openflights',   toggleFn: 'toggleOpenFlightsLayer' },
+                { key: 'satellites',    checkboxId: 'toggle-satellites',    toggleFn: 'toggleSatellitesLayer' },
+                { key: 'watershed',     checkboxId: 'toggle-watershed',     toggleFn: 'toggleWatershedLayer' },
+                { key: 'oceancurrents', checkboxId: 'toggle-oceancurrents', toggleFn: 'toggleOceanCurrentsLayer' },
+                { key: 'shipwrecks',    checkboxId: 'toggle-shipwrecks',    toggleFn: 'toggleShipwrecksLayer' }
             ];
 
             window.handleExclusiveOverlayToggle = function (activeKey, checked) {
@@ -1346,6 +1465,7 @@ window.handleSatCategoryFocus = function (radioId, value) {
                 if (typeof window.toggleSatellitesLayer === 'function') window.toggleSatellitesLayer(false);
                 if (typeof window.toggleWatershedLayer === 'function') window.toggleWatershedLayer(false);
                 if (typeof window.toggleOceanCurrentsLayer === 'function') window.toggleOceanCurrentsLayer(false);
+                if (typeof window.toggleShipwrecksLayer === 'function') window.toggleShipwrecksLayer(false);
                 if (typeof window.toggleCloudsLayer === 'function') window.toggleCloudsLayer(false);
                 if (typeof toggleGraticule === 'function') toggleGraticule(false);
 
@@ -1516,11 +1636,20 @@ window.handleSatCategoryFocus = function (radioId, value) {
                         }
                     }
                 }
+
+                // 3. Global Shipwrecks — reads generatedAt written by EXPORT_shipwrecks.py
+                const swEl = document.getElementById('shipwrecks-date-label');
+                const swRaw = window.SHIPWRECKS_DATA && window.SHIPWRECKS_DATA.generatedAt;
+                if (swEl && swRaw) {
+                    const datePart = String(swRaw).split(' ')[0];
+                    swEl.textContent = `(${datePart})`;
+                    swEl.title = `Wikidata + UKHO Admiralty snapshot: ${swRaw}`;
+                }
             };
 
             window.refreshOverlayDateLabels();
 
-            // 3. Global Cloud Cover — updates to current UTC date when toggled on or refreshed
+            // 4. Global Cloud Cover — updates to current UTC date when toggled on or refreshed
             const cloudsEl = document.getElementById('clouds-date-label');
             const cloudsChk = document.getElementById('toggle-clouds');
             const cloudsRefreshBtn = document.querySelector('button[onclick="refreshCloudsLayer()"]');

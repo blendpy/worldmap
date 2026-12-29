@@ -2135,12 +2135,15 @@
             return;
         }
 
+
         const targetLon = Number(lon);
         const targetLat = Number(lat);
         zoomBtn.classList.remove('hidden');
         zoomBtn.onclick = () => {
             if (typeof flyToWatershedPoint === 'function') {
                 flyToWatershedPoint(targetLon, targetLat);
+            } else if (typeof map !== 'undefined' && map) {
+                map.flyTo({ center: [targetLon, targetLat], zoom: Math.max(map.getZoom(), 11) });
             }
         };
     }
@@ -2534,6 +2537,7 @@
     function buildWaterfallBannerHtml(wfMeta, lang = 'en') {
         if (!wfMeta) return '';
         if (wfMeta.isDam) return buildDamBannerHtml(wfMeta, lang);
+        if (wfMeta.isShipwreck) return buildShipwreckBannerHtml(wfMeta, lang);
 
         const parts = [];
         if (wfMeta.height_m !== null && wfMeta.height_m !== undefined && Number.isFinite(Number(wfMeta.height_m))) {
@@ -2616,6 +2620,126 @@
         const fallbackUrl = `https://${lang}.wikipedia.org/wiki/${encodeURIComponent(slug)}`;
         await hydrateWikiArticle(body, slug, null, data, fallbackUrl, reqId, null, lang, wfMeta);
     };
+
+
+
+    function buildShipwreckBannerHtml(swMeta, lang = 'en') {
+        if (!swMeta) return '';
+        const parts = [];
+        if (swMeta.catName) parts.push(`<b>${escapeHtml(swMeta.catName)}</b>`);
+        if (swMeta.year !== '' && swMeta.year != null && Number.isFinite(Number(swMeta.year))) {
+            parts.push(`Year: <b class="font-mono-code">${Math.round(Number(swMeta.year))}</b>`);
+        }
+        if (swMeta.depth_m !== '' && swMeta.depth_m != null && Number.isFinite(Number(swMeta.depth_m))) {
+            parts.push(`Depth: <b class="font-mono-code">${Number(swMeta.depth_m).toLocaleString()} m</b>`);
+        }
+        if (swMeta.deaths !== '' && swMeta.deaths != null && Number.isFinite(Number(swMeta.deaths))) {
+            parts.push(`Deaths: <b class="font-mono-code">${Number(swMeta.deaths).toLocaleString()}</b>`);
+        }
+
+        const subParts = [swMeta.country, swMeta.type, swMeta.cause].filter(Boolean);
+        if (swMeta.admiraltyId) subParts.push(`ADM ${swMeta.admiraltyId}`);
+
+        const tierBadge = swMeta.tier
+            ? `<span class="px-1 py-0.5 rounded bg-rose-500/15 text-rose-900 border border-rose-300 font-mono-code text-[9px] font-bold shrink-0">T${escapeHtml(swMeta.tier)}</span>`
+            : '';
+        const langBadge = lang && lang !== 'en' && swMeta.wikiSlug
+            ? `<span class="px-1 py-0.5 rounded bg-teal-600 text-white font-mono-code text-[9px] font-bold uppercase shrink-0">${escapeHtml(lang)}</span>`
+            : '';
+
+        return `
+            <div class="px-2.5 py-1.5 rounded-lg bg-rose-50 border border-rose-200/90 text-[11px] text-slate-900 space-y-0.5">
+                <div class="flex items-center gap-1.5 font-medium flex-wrap">
+                    <i class="fa-solid fa-anchor text-rose-600 text-[10px] shrink-0"></i>
+                    <span>${parts.length ? parts.join(' &middot; ') : 'Shipwreck'}</span>
+                    ${tierBadge}
+                    ${langBadge}
+                </div>
+                ${subParts.length ? `<div class="text-[10px] text-slate-600">${escapeHtml(subParts.join(' · '))}</div>` : ''}
+            </div>
+        `;
+    }
+
+    function renderShipwreckFallbackCard(container, swMeta, lang = 'en') {
+        if (!container) return;
+        const name = String(swMeta.name || 'Shipwreck').trim();
+        const hasLinkedSlug = !!String(swMeta.wikiSlug || '').trim();
+        const isUnnamed = /^Unnamed Wreck\b|^Admiralty Wreck\b/i.test(name);
+        const msg = hasLinkedSlug
+            ? 'No Wikipedia summary available right now.'
+            : 'UKHO Admiralty record (no linked Wikipedia article).';
+
+        const searchHtml = isUnnamed ? '' : `
+            <div class="pt-0.5">
+                <a href="${escapeHtml(`https://${lang}.wikipedia.org/w/index.php?search=${encodeURIComponent(name + ' shipwreck')}`)}" target="_blank" rel="noopener noreferrer"
+                    class="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-600 hover:text-sky-700 hover:underline">
+                    Search on Wikipedia
+                    <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+                </a>
+            </div>`;
+
+        container.innerHTML = `
+            <div class="space-y-2">
+                <div class="font-bold text-sm text-slate-900 leading-snug">${escapeHtml(name)}</div>
+                ${buildShipwreckBannerHtml(swMeta, lang)}
+                <p class="text-[11px] text-slate-400">${msg}</p>
+                ${searchHtml}
+            </div>
+        `;
+        if (state.autoScrollSummary) scrollSummaryIntoView('smooth');
+    }
+
+    window.openWikiForShipwreck = async function (swMeta) {
+        if (!swMeta) return;
+        const tagged = { ...swMeta, isShipwreck: true };
+        window.setInspectorMode('wiki');
+        state.autoScrollSummary = true;
+        if (typeof setLeftPanelCollapsed === 'function') setLeftPanelCollapsed(false);
+        scrollSummaryIntoView('smooth');
+        clearSelectedWikiRing();
+
+        const body = document.getElementById('wiki-summary-body');
+        const clearBtn = document.getElementById('wiki-clear-selection');
+        if (clearBtn) clearBtn.classList.remove('hidden');
+        setHeaderZoomTarget(tagged.lon, tagged.lat);
+        if (!body) return;
+
+        const reqId = ++state.activeReqId;
+        state.activeArticle = null;
+
+        const rawSlug = String(tagged.wikiSlug || '').trim();
+        if (!rawSlug) {
+            renderShipwreckFallbackCard(body, tagged, 'en');
+            return;
+        }
+
+        const { lang, slug } = parseWikiLangSlug(rawSlug);
+        const bannerHtml = buildShipwreckBannerHtml(tagged, lang);
+
+        body.innerHTML = `
+            <div class="space-y-2">
+                <div class="font-bold text-slate-900 text-sm">${escapeHtml(tagged.name || 'Shipwreck')}</div>
+                ${bannerHtml}
+                <div class="text-[11px] text-slate-400">
+                    <i class="fa-solid fa-spinner fa-spin mr-1"></i>Loading Wikipedia summary...
+                </div>
+            </div>
+        `;
+
+        const data = await fetchWikiSummary(slug, lang);
+        if (reqId !== state.activeReqId) return;
+        if (!data) {
+            renderShipwreckFallbackCard(body, tagged, lang);
+            return;
+        }
+
+        const fallbackUrl = `https://${lang}.wikipedia.org/wiki/${encodeURIComponent(slug)}`;
+        await hydrateWikiArticle(body, slug, null, data, fallbackUrl, reqId, null, lang, tagged);
+    };
+
+    window.clearOpenWikiSelection = clearSelection;
+
+
 
     function renderSummaryCard(container, art) {
         const { data, fallbackUrl, photos, photoIdx, airportMeta, waterfallMeta, lang = 'en' } = art;
