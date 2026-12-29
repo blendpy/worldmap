@@ -127,6 +127,7 @@ const mapStyle = {
             id: 'lyr-graticule',
             type: 'line',
             source: 'src-graticule',
+            layout: { visibility: 'none' },
             paint: { 'line-color': '#38bdf8', 'line-width': 1, 'line-opacity': 0.5, 'line-dasharray': [4, 4] }
         }
     ]
@@ -266,12 +267,22 @@ function toggleOverlay(key, enabled) {
 /*************************************************************************
  * 5. AUTOMATIC LAT/LON GRATICULE GRID (NON-WORLD-TOPO, ZOOM < 5)
  *************************************************************************/
+function toggleGraticule(enabled) {
+    if (map.getLayer('lyr-graticule')) {
+        map.setLayoutProperty('lyr-graticule', 'visibility', enabled ? 'visible' : 'none');
+    }
+    drawGraticule();
+}
+
 function drawGraticule() {
     const src = map.getSource('src-graticule');
     if (!src) return;
 
+    const chk = document.getElementById('toggle-graticule');
+    const isEnabled = chk ? chk.checked : true;
     const zoom = map.getZoom();
-    if (currentActiveLayer === 'worldTopo' || zoom >= 5) {
+
+    if (!isEnabled || currentActiveLayer === 'worldTopo' || zoom >= 5) {
         src.setData({ type: 'FeatureCollection', features: [] });
         return;
     }

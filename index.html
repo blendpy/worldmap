@@ -779,6 +779,19 @@ onfocus="handleSatCategoryFocus('sat-cat-radio-alt', this.value)"
         </div>
     </div>
 
+    <!-- Lat/Lon Graticule Grid -->
+    <div class="layer-card p-3 rounded-xl border border-slate-200 bg-slate-50/70 flex items-start justify-between gap-3">
+        <div>
+            <div class="flex items-center gap-2">
+                <i class="fa-solid fa-table-cells text-sky-500 text-xs"></i>
+                <span class="text-xs font-bold text-slate-800">Lat/Lon Graticule Grid</span>
+            </div>
+            <p class="layer-subtitle text-[11px] text-slate-500 mt-0.5">Latitude &amp; longitude lines (zoom &lt; 5, non-Topo)</p>
+        </div>
+        <input type="checkbox" id="toggle-graticule" autocomplete="off"
+            onchange="toggleGraticule(this.checked)"
+            class="layer-toggle mt-0.5 w-4 h-4 accent-sky-600 rounded cursor-pointer" />
+    </div>
 </div>
                 <!-- TAB 2: WIKI-PLACE & QUICK JUMPS -->
                 <div id="tab-panel-wiki" class="hidden space-y-3.5">
@@ -1334,6 +1347,7 @@ window.handleSatCategoryFocus = function (radioId, value) {
                 if (typeof window.toggleWatershedLayer === 'function') window.toggleWatershedLayer(false);
                 if (typeof window.toggleOceanCurrentsLayer === 'function') window.toggleOceanCurrentsLayer(false);
                 if (typeof window.toggleCloudsLayer === 'function') window.toggleCloudsLayer(false);
+                if (typeof toggleGraticule === 'function') toggleGraticule(false);
 
                 const wfChk = document.getElementById('ws-toggle-waterfalls');
                 if (wfChk) wfChk.dispatchEvent(new Event('change'));
