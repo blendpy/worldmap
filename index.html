@@ -599,58 +599,108 @@
                 onchange="handleExclusiveOverlayToggle('satellites', this.checked)"
                 class="layer-toggle radio-check text-amber-500 mt-0.5 cursor-pointer" />
         </div>
-        <div class="layer-controls flex items-center gap-1.5 pt-1">
-            <select id="sat-group-select" autocomplete="off" onchange="setSatelliteGroup(this.value)"
-                class="flex-1 min-w-0 text-[11px] font-normal bg-slate-800 text-slate-200 border border-slate-600 rounded px-1.5 py-1">
-                <option value="all" selected>All Featured</option>
-                <option value="stations">Space Stations (ISS, Tiangong)</option>
-                <option value="weather">Weather (NOAA, GOES)</option>
-                <option value="resource">Earth Observation</option>
-                <optgroup label="Navigation / GPS (GNSS)">
-                    <option value="nav-all">All GPS &amp; Navigation (GNSS)</option>
+        
+
+
+<div class="layer-controls space-y-1.5 pt-1">
+            <!-- 1. Observational (Default) -->
+            <div class="flex items-center gap-1.5">
+                <input type="radio" name="sat-category" id="sat-cat-radio-obs" value="obs" checked autocomplete="off"
+                    onchange="handleSatCategoryRadio('sat-select-obs')"
+                    class="w-3.5 h-3.5 accent-amber-500 cursor-pointer shrink-0" />
+                <select id="sat-select-obs" autocomplete="off"
+onfocus="handleSatCategoryFocus('sat-cat-radio-obs', this.value)"
+                    onchange="handleSatCategorySelect('sat-cat-radio-obs', this.value)"
+                    class="flex-1 min-w-0 text-[11px] font-normal bg-slate-800 text-slate-200 border border-slate-600 rounded px-1.5 py-1">
+                    <option value="all" selected>All Observational</option>
+                    <option value="stations">Space Stations (ISS, Tiangong)</option>
+                    <option value="weather">Weather (NOAA, GOES)</option>
+                    <option value="resource">Earth Observation</option>
+                </select>
+            </div>
+
+            <!-- 2. Navigation -->
+            <div class="flex items-center gap-1.5">
+                <input type="radio" name="sat-category" id="sat-cat-radio-nav" value="nav" autocomplete="off"
+                    onchange="handleSatCategoryRadio('sat-select-nav')"
+                    class="w-3.5 h-3.5 accent-amber-500 cursor-pointer shrink-0" />
+                <select id="sat-select-nav" autocomplete="off"
+onfocus="handleSatCategoryFocus('sat-cat-radio-nav', this.value)"
+                    onchange="handleSatCategorySelect('sat-cat-radio-nav', this.value)"
+                    class="flex-1 min-w-0 text-[11px] font-normal bg-slate-800 text-slate-200 border border-slate-600 rounded px-1.5 py-1">
+                    <option value="nav-all" selected>All GPS &amp; Navigation (GNSS)</option>
                     <option value="gps-ops">GPS (USA)</option>
                     <option value="galileo">Galileo (EU)</option>
                     <option value="glo-ops">GLONASS (Russia)</option>
                     <option value="beidou">BeiDou (China)</option>
                     <option value="qzss">QZSS (Japan)</option>
                     <option value="navic">NavIC / IRNSS (India)</option>
-                </optgroup>
-                <optgroup label="Starlink Orbital Shells (Active)">
-                    <option value="sl-shell-all">Starlink: All Active Shells (4 Core Shells)</option>
-                    <option value="sl-shell-1">Starlink Group 1 (53°, 550 km — 72 planes)</option>
-                    <option value="sl-shell-2">Starlink Group 2 (70°, 570 km — 36 planes)</option>
-                    <option value="sl-shell-3">Starlink Group 3 (97.6°, 560 km — 6 planes)</option>
-                    <option value="sl-shell-43">Starlink Gen2 (43°, 530 km — 28 planes)</option>
-                    <option value="sl-shell-53g2">Starlink Gen2 (53°, 525 km — 28 planes)</option>
-                </optgroup>
-                <optgroup label="Starlink Future Shells (Dashed)">
-                    <option value="sl-shell-fut-33">Future Gen2 Low-Lat (33°, 535 km — 28 planes)</option>
-                    <option value="sl-shell-fut-340">Future VLEO (53°, 340 km — 48 planes)</option>
-                    <option value="sl-shell-fut-345">Future VLEO (48°, 345 km — 48 planes)</option>
-                    <option value="sl-shell-fut-350">Future VLEO (38°, 350 km — 48 planes)</option>
-                    <option value="sl-shell-fut-360">Future VLEO Polar (96.9°, 360 km — 12 planes)</option>
-                </optgroup>
-                <optgroup label="Starlink Alternatives (Active &amp; Ramping)">
-                    <option value="alt-all">Active (OneWeb, Iridium, Viasat/HughesNet)</option>
+                </select>
+            </div>
+
+            <!-- 3. Starlink -->
+            <div class="flex items-center gap-1.5">
+                <input type="radio" name="sat-category" id="sat-cat-radio-starlink" value="starlink" autocomplete="off"
+                    onchange="handleSatCategoryRadio('sat-select-starlink')"
+                    class="w-3.5 h-3.5 accent-amber-500 cursor-pointer shrink-0" />
+                <select id="sat-select-starlink" autocomplete="off"
+ onfocus="handleSatCategoryFocus('sat-cat-radio-starlink', this.value)"
+                   onchange="handleSatCategorySelect('sat-cat-radio-starlink', this.value)"
+                    class="flex-1 min-w-0 text-[11px] font-normal bg-slate-800 text-slate-200 border border-slate-600 rounded px-1.5 py-1">
+                    <optgroup label="Starlink Orbital Shells (Active)">
+                        <option value="sl-shell-all" selected>Starlink: All Active Shells (4 Core Shells)</option>
+                        <option value="sl-shell-1">Starlink Group 1 (53°, 550 km — 72 planes)</option>
+                        <option value="sl-shell-2">Starlink Group 2 (70°, 570 km — 36 planes)</option>
+                        <option value="sl-shell-3">Starlink Group 3 (97.6°, 560 km — 6 planes)</option>
+                        <option value="sl-shell-43">Starlink Gen2 (43°, 530 km — 28 planes)</option>
+                        <option value="sl-shell-53g2">Starlink Gen2 (53°, 525 km — 28 planes)</option>
+                    </optgroup>
+                    <optgroup label="Starlink Future Shells (Dashed)">
+                        <option value="sl-shell-fut-33">Future Gen2 Low-Lat (33°, 535 km — 28 planes)</option>
+                        <option value="sl-shell-fut-340">Future VLEO (53°, 340 km — 48 planes)</option>
+                        <option value="sl-shell-fut-345">Future VLEO (48°, 345 km — 48 planes)</option>
+                        <option value="sl-shell-fut-350">Future VLEO (38°, 350 km — 48 planes)</option>
+                        <option value="sl-shell-fut-360">Future VLEO Polar (96.9°, 360 km — 12 planes)</option>
+                    </optgroup>
+                </select>
+            </div>
+
+            <!-- 4. Alternative Starlink -->
+            <div class="flex items-center gap-1.5">
+                <input type="radio" name="sat-category" id="sat-cat-radio-alt" value="alt" autocomplete="off"
+                    onchange="handleSatCategoryRadio('sat-select-alt')"
+                    class="w-3.5 h-3.5 accent-amber-500 cursor-pointer shrink-0" />
+                <select id="sat-select-alt" autocomplete="off"
+onfocus="handleSatCategoryFocus('sat-cat-radio-alt', this.value)"
+                    onchange="handleSatCategorySelect('sat-cat-radio-alt', this.value)"
+                    class="flex-1 min-w-0 text-[11px] font-normal bg-slate-800 text-slate-200 border border-slate-600 rounded px-1.5 py-1">
+                    <option value="alt-all" selected>Active (OneWeb, Iridium, Viasat/HughesNet)</option>
                     <option value="alt-oneweb">Eutelsat OneWeb (86.4°, 1,200 km — 648 sats)</option>
                     <option value="alt-iridium">Iridium NEXT (86.4°, 780 km — 66 sats)</option>
                     <option value="alt-viasat-hughes">Viasat &amp; HughesNet (0° GEO, 35,786 km — 11 sats)</option>
                     <option value="alt-amazon-leo">Amazon Leo / Kuiper (33°–51.9°, 590–630 km — 3,236 planned)</option>
                     <option value="alt-ast">AST SpaceMobile (53°, 520 km — 248 authorized)</option>
-                </optgroup>
-            </select>
-            <select id="sat-speed-select" autocomplete="off" onchange="setSatelliteSpeed(this.value)" title="Simulation Speed"
-                class="w-16 px-1.5 py-1 text-[11px] bg-white border border-slate-300 rounded-md focus:outline-none focus:border-amber-500">
-                <option value="1" selected>1x</option>
-                <option value="10">10x</option>
-                <option value="60">60x</option>
-                <option value="0">Pause</option>
-            </select>
-            <button onclick="focusISS()" title="Locate International Space Station"
-                class="px-2 py-1 bg-amber-500 hover:bg-amber-600 text-slate-950 text-[11px] font-bold rounded-md transition-colors shrink-0">
-                ISS
-            </button>
+                </select>
+            </div>
+
+            <!-- Speed & ISS Quick Focus -->
+            <div class="flex items-center justify-end gap-1.5 pt-1 border-t border-slate-200/80">
+                <span class="text-[10px] text-slate-500 mr-auto">Simulation Speed</span>
+                <select id="sat-speed-select" autocomplete="off" onchange="setSatelliteSpeed(this.value)" title="Simulation Speed"
+                    class="w-16 px-1.5 py-1 text-[11px] bg-white border border-slate-300 rounded-md focus:outline-none focus:border-amber-500">
+                    <option value="1" selected>1x</option>
+                    <option value="10">10x</option>
+                    <option value="60">60x</option>
+                    <option value="0">Pause</option>
+                </select>
+                <button onclick="focusISS()" title="Locate International Space Station"
+                    class="px-2 py-1 bg-amber-500 hover:bg-amber-600 text-slate-950 text-[11px] font-bold rounded-md transition-colors shrink-0">
+                    ISS
+                </button>
+            </div>
         </div>
+
+
     </div>
 
     <!-- Hillshade Enhancement (AWS Terrarium across all basemaps — defaults ON) -->
@@ -1099,18 +1149,51 @@
             };
             window.toggleSatellitesLayer = stubToggleSatellites;
 
+            const SAT_CATEGORY_SELECTS = {
+                obs:      'sat-select-obs',
+                nav:      'sat-select-nav',
+                starlink: 'sat-select-starlink',
+                alt:      'sat-select-alt'
+            };
+
+            window.getActiveSatGroupValue = function () {
+                const checked = document.querySelector('input[name="sat-category"]:checked');
+                const key = checked ? checked.value : 'obs';
+                const sel = document.getElementById(SAT_CATEGORY_SELECTS[key] || 'sat-select-obs');
+                return sel ? sel.value : 'all';
+            };
+
+            window.handleSatCategoryRadio = function (selectId) {
+                const sel = document.getElementById(selectId);
+                if (sel) window.setSatelliteGroup(sel.value);
+            };
+
+window.handleSatCategoryFocus = function (radioId, value) {
+    const radio = document.getElementById(radioId);
+    if (radio && !radio.checked) {
+        radio.checked = true;
+        window.setSatelliteGroup(value);
+    }
+};
+
+            window.handleSatCategorySelect = function (radioId, value) {
+                const radio = document.getElementById(radioId);
+                if (radio) radio.checked = true;
+                window.setSatelliteGroup(value);
+            };
+
             const stubSetSatGroup = async function (group) {
                 try {
                     await satellites.ensure();
                     if (typeof window.setSatelliteGroup === 'function' && window.setSatelliteGroup !== stubSetSatGroup) {
-                        const sel = document.getElementById('sat-group-select');
-                        window.setSatelliteGroup(sel ? sel.value : group);
+                        window.setSatelliteGroup(group || window.getActiveSatGroupValue());
                     }
                 } catch (err) {
                     console.error(err);
                 }
             };
             window.setSatelliteGroup = stubSetSatGroup;
+
 
             const stubSetSatSpeed = async function (speed) {
                 try {

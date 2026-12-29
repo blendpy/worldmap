@@ -1260,8 +1260,9 @@ function toggleSatellitesLayer(enabled) {
         satEnabled = true;
         if (chk) chk.checked = true;
 
-        const grpSelect = document.getElementById('sat-group-select');
-        if (grpSelect) satActiveGroup = grpSelect.value;
+        satActiveGroup = typeof window.getActiveSatGroupValue === 'function'
+            ? window.getActiveSatGroupValue()
+            : 'all';
 
         satSimTimeMs = Date.now();
         satLastTickMs = Date.now();
@@ -1323,8 +1324,7 @@ function toggleSatellitesLayer(enabled) {
 function setSatelliteGroup(group) {
     satActiveGroup = group;
 
-    const grpSelect = document.getElementById('sat-group-select');
-    if (grpSelect && grpSelect.value !== group) grpSelect.value = group;
+    syncSatCategoryUI(group);
 
     // Clear selection if the selected satellite is outside the new group
     if (satSelectedId) {
@@ -1507,12 +1507,35 @@ function clearSatelliteSelection() {
     updateSatellitePositions(true);
 }
 
+
+
+function syncSatCategoryUI(group) {
+    const mapIds = [
+        { radio: 'sat-cat-radio-obs',      select: 'sat-select-obs' },
+        { radio: 'sat-cat-radio-nav',      select: 'sat-select-nav' },
+        { radio: 'sat-cat-radio-starlink', select: 'sat-select-starlink' },
+        { radio: 'sat-cat-radio-alt',      select: 'sat-select-alt' }
+    ];
+    for (const pair of mapIds) {
+        const sel = document.getElementById(pair.select);
+        if (!sel) continue;
+        const hasOption = Array.from(sel.options).some((opt) => opt.value === group);
+        if (hasOption) {
+            sel.value = group;
+            const radio = document.getElementById(pair.radio);
+            if (radio) radio.checked = true;
+            return;
+        }
+    }
+}
+
+
+
 function focusISS() {
     if (!satEnabled) {
-        const grpSelect = document.getElementById('sat-group-select');
-        if (grpSelect && grpSelect.value !== 'all' && grpSelect.value !== 'stations') {
-            grpSelect.value = 'stations';
+        if (satActiveGroup !== 'all' && satActiveGroup !== 'stations') {
             satActiveGroup = 'stations';
+            syncSatCategoryUI('stations');
         }
         toggleSatellitesLayer(true);
     } else if (satActiveGroup !== 'all' && satActiveGroup !== 'stations') {
@@ -1526,3 +1549,4 @@ function focusISS() {
     }
     selectSatelliteById(iss.id, true);
 }
+
