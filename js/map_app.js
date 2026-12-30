@@ -12,8 +12,8 @@ const US_BOUNDS = [-179.9, 17.5, -64.5, 71.6];
 // Maps each basemap card key to its active MapLibre layer IDs
 const basemapLayerGroups = {
     worldTopo:    ['lyr-esri-world-topo', 'lyr-carto-voyager', 'lyr-usgs-topo'],
-    usgsImagery:  ['lyr-esri-imagery', 'lyr-usgs-imagery-topo', 'lyr-ref-transport', 'lyr-ref-boundaries'],
-    shadedRelief: ['lyr-esri-shaded-relief'],
+    usgsImagery:  ['lyr-esri-imagery'],    // 'lyr-usgs-imagery-topo', 'lyr-ref-transport', 'lyr-ref-boundaries'],
+    shadedRelief: ['lyr-esri-shaded-relief', 'lyr-ref-boundaries'],  //*** ?????
     darkCarto:    ['lyr-carto-dark']
 };
 
@@ -63,10 +63,11 @@ const mapStyle = {
             tileSize: 256, maxzoom: 19,
             attribution: 'Tiles &copy; Esri, Maxar'
         },
-        'src-usgs-imagery-topo': {
+        'src-usgs-imagery-only': {
             type: 'raster',
-            tiles: ['https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryTopo/MapServer/tile/{z}/{y}/{x}'],
-            tileSize: 256, maxzoom: 16, bounds: US_BOUNDS
+            tiles: ['https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}'],
+            tileSize: 256, maxzoom: 16, bounds: US_BOUNDS,
+            attribution: 'USGS The National Map: Orthoimagery (USDA NAIP)'
         },
         'src-carto-voyager': {
             type: 'raster',
@@ -111,7 +112,7 @@ const mapStyle = {
         { id: 'lyr-carto-voyager',      type: 'raster', source: 'src-carto-voyager',      layout: { visibility: 'none' } },
         { id: 'lyr-usgs-topo',          type: 'raster', source: 'src-usgs-topo',          layout: { visibility: 'none' } },
         { id: 'lyr-esri-imagery',       type: 'raster', source: 'src-esri-imagery',       layout: { visibility: 'none' } },
-        { id: 'lyr-usgs-imagery-topo',  type: 'raster', source: 'src-usgs-imagery-topo',  layout: { visibility: 'none' } },
+        { id: 'lyr-usgs-imagery-only',  type: 'raster', source: 'src-usgs-imagery-only',  layout: { visibility: 'none' } },
         { id: 'lyr-esri-shaded-relief', type: 'raster', source: 'src-esri-shaded-relief', layout: { visibility: 'none' } },
         { id: 'lyr-carto-dark',         type: 'raster', source: 'src-carto-dark',         layout: { visibility: 'none' } },
         { id: 'lyr-ref-transport',      type: 'raster', source: 'src-ref-transport',      layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.85 } },
@@ -164,7 +165,13 @@ function switchLayer(layerKey) {
     if (!basemapLayerGroups[layerKey]) return;
 
     // Hide all basemap layers first
-    const allBasemapIds = new Set(Object.values(basemapLayerGroups).flat());
+    // const allBasemapIds = new Set(Object.values(basemapLayerGroups).flat());
+    const allBasemapIds = new Set([
+        ...Object.values(basemapLayerGroups).flat(),
+        'lyr-usgs-imagery-only',
+        'lyr-ref-transport'
+    ]);
+
     allBasemapIds.forEach(id => {
         if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', 'none');
     });
@@ -196,7 +203,7 @@ function switchLayer(layerKey) {
     const badge = document.getElementById('active-layer-badge');
     if (badge) badge.innerText = layerTitles[layerKey];
     document.getElementById('floating-layer-label').innerText = layerTitles[layerKey];
-
+    updateLabelsOverlay();
     drawGraticule();
 }
 
@@ -254,7 +261,42 @@ function toggleShadedReliefDem() {
     updateShadedReliefSubLayers();
 }
 
+function updateLabelsOverlay() {
+    const mainOn   = !!document.getElementById('toggle-labels')?.checked;
+    const roadsOn  = document.getElementById('toggle-ovl-roads')?.checked ?? true;
+    const boundsOn = document.getElementById('toggle-ovl-boundaries')?.checked ?? true;
+    const usgsChk  = document.getElementById('toggle-ovl-usgs-imagery');
+    const usgsWrap = document.getElementById('ovl-usgs-imagery-wrap');
+
+    const isEsriImagery =
+        currentActiveLayer === 'usgsImagery' &&
+        (typeof window.isDefaultImageryVariant !== 'function' || window.isDefaultImageryVariant());
+
+    if (map.getLayer('lyr-ovl-transport')) {
+        map.setLayoutProperty('lyr-ovl-transport', 'visibility', (mainOn && roadsOn) ? 'visible' : 'none');
+    }
+    if (map.getLayer('lyr-ovl-boundaries')) {
+        map.setLayoutProperty('lyr-ovl-boundaries', 'visibility', (mainOn && boundsOn) ? 'visible' : 'none');
+    }
+
+    if (usgsChk) usgsChk.disabled = !isEsriImagery;
+    if (usgsWrap) {
+        usgsWrap.classList.toggle('opacity-50', !isEsriImagery);
+        usgsWrap.classList.toggle('cursor-not-allowed', !isEsriImagery);
+        usgsWrap.classList.toggle('cursor-pointer', isEsriImagery);
+    }
+
+    if (map.getLayer('lyr-usgs-imagery-only')) {
+        const showUsgs = mainOn && isEsriImagery && !!usgsChk?.checked;
+        map.setLayoutProperty('lyr-usgs-imagery-only', 'visibility', showUsgs ? 'visible' : 'none');
+    }
+}
+
 function toggleOverlay(key, enabled) {
+    if (key === 'labels') {
+        updateLabelsOverlay();
+        return;
+    }
     const ids = overlayLayerGroups[key];
     if (!ids) return;
     ids.forEach(id => {

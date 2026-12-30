@@ -45,7 +45,7 @@
             title: 'Imagery Styles',
             defaultLabel: 'Esri Imagery + Topo (Default)',
             options: [
-                { id: 'default', label: 'Esri Imagery + Topo (Default)', desc: 'Current Esri hybrid + labels' },
+                { id: 'default', label: 'Esri Imagery', desc: 'Current Esri hybrid + labels' },
                 { id: 'hybrid', label: 'Satellite Hybrid', desc: 'MapTiler satellite with labels & roads', url: `https://api.maptiler.com/maps/hybrid/256/{z}/{x}/{y}.jpg?key=${MAPTILER_API_KEY}` },
                 { id: 'satellite', label: 'Satellite Plain', desc: 'MapTiler clean imagery (no labels)', url: `https://api.maptiler.com/maps/satellite/256/{z}/{x}/{y}.jpg?key=${MAPTILER_API_KEY}` }
             ]
@@ -477,6 +477,23 @@
         }
     }
 
+
+    function syncImageryTopoLayer() {
+        if (typeof map === 'undefined' || !map) return;
+        if (getCurrentBaseLayer() !== 'usgsImagery') return;
+
+        if (map.getLayer('lyr-ref-transport')) {
+            map.setLayoutProperty('lyr-ref-transport', 'visibility', 'none');
+        }
+        if (map.getLayer('lyr-ref-boundaries')) {
+            map.setLayoutProperty('lyr-ref-boundaries', 'visibility', 'none');
+        }
+        if (typeof window.updateLabelsOverlay === 'function') {
+            window.updateLabelsOverlay();
+        }
+    }
+
+
     function renderBaseStylePanel(baseKey) {
         const panel = document.getElementById('base-style-panel');
         const titleEl = document.getElementById('base-style-title');
@@ -511,6 +528,7 @@
                 state.baseStyleVariant[baseKey] = opt.id;
                 renderBaseStylePanel(baseKey);
                 applyMapTilerBasemapVariant(baseKey);
+                if (baseKey === 'usgsImagery') syncImageryTopoLayer();
             });
 
             const textWrap = document.createElement('div');
@@ -999,6 +1017,7 @@
         // Update MapTiler variant layer visibility for Dark Carto / Imagery / Topo
         if (hasStyleVariants) applyMapTilerBasemapVariant(baseLayer);
         else hideAllMapTilerStyleLayers();
+        syncImageryTopoLayer();
 
         if (isShaded && map.getLayer('lyr-esri-shaded-relief')) {
             map.setLayoutProperty('lyr-esri-shaded-relief', 'visibility', showLiveDem ? 'none' : 'visible');
@@ -1041,6 +1060,16 @@
         const origToggleDem = window.toggleShadedReliefDem;
         window.toggleShadedReliefDem = function () { const res = origToggleDem(); syncBaseTabAndLayers(); return res; };
     }
+
+    if (typeof window.toggleOverlay === 'function') {
+        const origToggleOverlay = window.toggleOverlay;
+        window.toggleOverlay = function (key, enabled) {
+            const res = origToggleOverlay(key, enabled);
+            if (key === 'labels') syncImageryTopoLayer(!!enabled);
+            return res;
+        };
+    }
+
     window.openBaseTab = function (e) {
         if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
         if (typeof window.setLeftPanelCollapsed === 'function') window.setLeftPanelCollapsed(false);

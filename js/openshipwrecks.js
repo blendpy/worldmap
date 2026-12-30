@@ -7,15 +7,27 @@
 
     const SRC_T13 = 'shipwrecks-t13-src';
     const SRC_T4 = 'shipwrecks-t4-src';
+    const SRC_HOVER = 'shipwrecks-hover-src';
 
     const T13_TIERS = [
-        { tier: 3, minzoom: 6, radius: 3.5, stroke: 1.0, textSize: 10.0, dotsId: 'shipwrecks-t3-dots', labelsId: 'shipwrecks-t3-labels' },
-        { tier: 2, minzoom: 4, radius: 4.5, stroke: 1.0, textSize: 10.5, dotsId: 'shipwrecks-t2-dots', labelsId: 'shipwrecks-t2-labels' },
-        { tier: 1, minzoom: 0, radius: 6.0, stroke: 1.5, textSize: 11.5, dotsId: 'shipwrecks-t1-dots', labelsId: 'shipwrecks-t1-labels' },
+        { tier: 3, minzoom: 6, radius: 4.5, stroke: 1.1, textSize: 10.0, dotsId: 'shipwrecks-t3-dots', labelsId: 'shipwrecks-t3-labels' },
+        { tier: 2, minzoom: 4, radius: 5.8, stroke: 1.2, textSize: 10.5, dotsId: 'shipwrecks-t2-dots', labelsId: 'shipwrecks-t2-labels' },
+        { tier: 1, minzoom: 0, radius: 7.5, stroke: 1.6, textSize: 11.5, dotsId: 'shipwrecks-t1-dots', labelsId: 'shipwrecks-t1-labels' },
     ];
 
     const LYR_T4_DOTS = 'shipwrecks-t4-dots';
     const LYR_T4_LABELS = 'shipwrecks-t4-labels';
+    const LYR_HOVER = 'shipwrecks-hover-ring';
+
+    const T4_RADIUS = 3.8;
+
+    // Forgiving click/hover hit radius in screen pixels
+    const SW_HIT_RADIUS_PX = 14;
+    const T13_HIT_LAYERS = [
+        'shipwrecks-t1-dots',
+        'shipwrecks-t2-dots',
+        'shipwrecks-t3-dots',
+    ];
 
     const DEFAULT_CATEGORIES = [
         'Warship/Sub',
@@ -35,15 +47,19 @@
         '#64748b', // 5: Other/Unknown
     ];
 
+    const EMPTY_FC = { type: 'FeatureCollection', features: [] };
+
     let isVisible = false;
     let activeCategory = -1; // -1 = all
     let showLabels = true;
     let showT4 = true;
     let t13Mounted = false;
     let t4Mounted = false;
+    let hoverMounted = false;
     let pmtilesProtocolRegistered = false;
     let activePopup = null;
-    const boundClickLayers = new Set();
+    let mapInteractionsBound = false;
+    let hoveredKey = null;
 
     function escHtml(str) {
         return String(str == null ? '' : str)
@@ -76,7 +92,7 @@
 
     function buildGeoJSON() {
         const data = window.SHIPWRECKS_DATA;
-        if (!data || !data.wrecks) return { type: 'FeatureCollection', features: [] };
+        if (!data || !data.wrecks) return EMPTY_FC;
 
         const fields = Array.isArray(data.fields) ? data.fields : [];
         const idx = {};
@@ -172,20 +188,191 @@
             : ['has', 'n'];
     }
 
-    function bindLayerInteractions(layerId, clickHandler) {
-        if (boundClickLayers.has(layerId)) return;
-        boundClickLayers.add(layerId);
+    function pickClosestFeature(hits, point) {
+        let best = null;
+        let bestDistSq = Infinity;
 
-        map.on('click', layerId, (e) => {
+        for (const feat of hits) {
+            const coords = feat.geometry && feat.geometry.coordinates;
+            if (!coords || coords.length < 2) continue;
+
+            const px = map.project(coords);
+            const dx = px.x - point.x;
+            const dy = px.y - point.y;
+            const distSq = dx * dx + dy * dy;
+
+            if (distSq < bestDistSq) {
+                bestDistSq = distSq;
+                best = feat;
+            }
+        }
+        return best;
+    }
+
+    // Prioritizes T1–T3 Wikidata wrecks over T4 Admiralty wrecks within radiusPx
+    function findNearestShipwreck(point, radiusPx = SW_HIT_RADIUS_PX) {
+        if (typeof map === 'undefined' || !map) return null;
+
+        const bbox = [
+            [point.x - radiusPx, point.y - radiusPx],
+            [point.x + radiusPx, point.y + radiusPx],
+        ];
+
+        const activeT13 = T13_HIT_LAYERS.filter(
+            (id) => map.getLayer(id) && map.getLayoutProperty(id, 'visibility') !== 'none'
+        );
+        if (activeT13.length) {
+            const t13Hits = map.queryRenderedFeatures(bbox, { layers: activeT13 });
+            if (t13Hits.length) {
+                return pickClosestFeature(t13Hits, point);
+            }
+        }
+
+        if (map.getLayer(LYR_T4_DOTS) && map.getLayoutProperty(LYR_T4_DOTS, 'visibility') !== 'none') {
+            const t4Hits = map.queryRenderedFeatures(bbox, { layers: [LYR_T4_DOTS] });
+            if (t4Hits.length) {
+                return pickClosestFeature(t4Hits, point);
+            }
+        }
+
+        return null;
+    }
+
+    function hoverRadiusForFeature(feat) {
+        const layerId = feat && feat.layer ? feat.layer.id : '';
+        if (layerId === 'shipwrecks-t1-dots') return 12.0;
+        if (layerId === 'shipwrecks-t2-dots') return 10.2;
+        if (layerId === 'shipwrecks-t3-dots') return 8.8;
+        return 8.0; // T4
+    }
+
+    function ensureHoverLayer() {
+        if (typeof map === 'undefined' || !map) return false;
+        if (hoverMounted && map.getSource(SRC_HOVER)) return true;
+
+        if (!map.getSource(SRC_HOVER)) {
+            map.addSource(SRC_HOVER, { type: 'geojson', data: EMPTY_FC });
+        }
+
+        if (!map.getLayer(LYR_HOVER)) {
+            const beforeLabels = map.getLayer('shipwrecks-t3-labels') ? 'shipwrecks-t3-labels' : undefined;
+            map.addLayer({
+                id: LYR_HOVER,
+                type: 'circle',
+                source: SRC_HOVER,
+                layout: { visibility: isVisible ? 'visible' : 'none' },
+                paint: {
+                    'circle-radius': ['coalesce', ['get', 'r'], 10],
+                    'circle-color': 'rgba(250, 204, 21, 0.24)',
+                    'circle-stroke-color': '#facc15',
+                    'circle-stroke-width': 2.5,
+                },
+            }, beforeLabels);
+        }
+
+        hoverMounted = true;
+        return true;
+    }
+
+    function setHoveredWreck(feat) {
+        const src = (typeof map !== 'undefined' && map) ? map.getSource(SRC_HOVER) : null;
+        if (!feat) {
+            if (hoveredKey !== null) {
+                hoveredKey = null;
+                if (src) src.setData(EMPTY_FC);
+            }
+            return;
+        }
+
+        const coords = feat.geometry && feat.geometry.coordinates;
+        if (!coords || coords.length < 2) {
+            setHoveredWreck(null);
+            return;
+        }
+
+        const layerId = feat.layer ? feat.layer.id : '';
+        const props = feat.properties || {};
+        const key = `${layerId}:${props.id || ''}:${coords[0].toFixed(5)}:${coords[1].toFixed(5)}`;
+        if (key === hoveredKey) return;
+
+        hoveredKey = key;
+        if (src) {
+            src.setData({
+                type: 'FeatureCollection',
+                features: [{
+                    type: 'Feature',
+                    geometry: { type: 'Point', coordinates: coords },
+                    properties: { r: hoverRadiusForFeature(feat) },
+                }],
+            });
+        }
+    }
+
+    function bindMapInteractions() {
+        if (mapInteractionsBound || typeof map === 'undefined' || !map) return;
+        mapInteractionsBound = true;
+
+        map.on('click', (e) => {
+            if (!isVisible) return;
+            if (typeof isOpenDrawActive === 'function' && isOpenDrawActive()) return;
+            if (e.originalEvent && e.originalEvent._swHandled) return;
+
+            const feat = findNearestShipwreck(e.point);
+            if (!feat) return;
+
             if (e.originalEvent) {
-                if (e.originalEvent._swHandled) return;
                 e.originalEvent._swHandled = true;
                 e.originalEvent._skipMapInspect = true;
             }
-            clickHandler(e);
+
+            const coords = feat.geometry && feat.geometry.coordinates;
+            const targetLngLat = (coords && coords.length >= 2)
+                ? { lng: coords[0], lat: coords[1] }
+                : e.lngLat;
+
+            if (feat.layer && feat.layer.id === LYR_T4_DOTS) {
+                const p = feat.properties || {};
+                const cats = (window.SHIPWRECKS_DATA && window.SHIPWRECKS_DATA.categories) || DEFAULT_CATEGORIES;
+                showWreckInfo({
+                    id: `ADM_${p.id || ''}`,
+                    admiraltyId: p.id || '',
+                    name: p.n || `Admiralty Wreck #${p.id || ''}`,
+                    catName: cats[p.c] || 'Other/Unknown',
+                    country: p.f || '',
+                    type: p.t || '',
+                    year: p.y != null ? p.y : '',
+                    depth_m: p.d != null ? p.d : '',
+                    deaths: '',
+                    cause: '',
+                    wiki_slug: '',
+                    tier: 4,
+                }, targetLngLat);
+            } else {
+                showWreckInfo(feat.properties || {}, targetLngLat);
+            }
         });
-        map.on('mouseenter', layerId, () => { map.getCanvas().style.cursor = 'pointer'; });
-        map.on('mouseleave', layerId, () => { map.getCanvas().style.cursor = ''; });
+
+        map.on('mousemove', (e) => {
+            if (!isVisible) return;
+            if (typeof isTempPanActive === 'function' && isTempPanActive()) {
+                setHoveredWreck(null);
+                return;
+            }
+            if (typeof isOpenDrawActive === 'function' && isOpenDrawActive()) {
+                setHoveredWreck(null);
+                return;
+            }
+
+            const feat = findNearestShipwreck(e.point);
+            setHoveredWreck(feat);
+            map.getCanvas().style.cursor = feat ? 'pointer' : '';
+        });
+
+        map.getCanvas().addEventListener('mouseleave', () => {
+            if (!isVisible) return;
+            setHoveredWreck(null);
+            map.getCanvas().style.cursor = '';
+        });
     }
 
     function ensurePMTilesProtocol() {
@@ -214,7 +401,7 @@
         const t13Vis = isVisible ? 'visible' : 'none';
         const t13LblVis = (isVisible && showLabels) ? 'visible' : 'none';
 
-        // Mount T3 -> T2 -> T1 so higher tiers draw on top and win click priority
+        // Mount T3 -> T2 -> T1 so higher tiers draw on top
         for (const cfg of T13_TIERS) {
             if (!map.getLayer(cfg.dotsId)) {
                 map.addLayer({
@@ -233,12 +420,6 @@
                     },
                 });
             }
-
-            bindLayerInteractions(cfg.dotsId, (e) => {
-                const f = e.features && e.features[0];
-                if (!f) return;
-                showWreckInfo(f.properties, e.lngLat);
-            });
         }
 
         // Mount labels T3 -> T2 -> T1 so Tier 1 labels win collision checks
@@ -254,7 +435,7 @@
                         'text-field': ['get', 'name'],
                         'text-font': ['Noto Sans Regular'],
                         'text-size': cfg.textSize,
-                        'text-offset': [0, 0.9],
+                        'text-offset': [0, 1.0],
                         'text-anchor': 'top',
                         'text-max-width': 12,
                         'visibility': t13LblVis,
@@ -268,6 +449,8 @@
             }
         }
 
+        ensureHoverLayer();
+        bindMapInteractions();
         t13Mounted = true;
         return true;
     }
@@ -301,10 +484,10 @@
                     minzoom: 8,
                     layout: { visibility: t4Vis },
                     paint: {
-                        'circle-radius': 3,
+                        'circle-radius': T4_RADIUS,
                         'circle-color': catColorExpr('c'),
                         'circle-stroke-color': '#ffffff',
-                        'circle-stroke-width': 0.8,
+                        'circle-stroke-width': 0.9,
                         'circle-opacity': 0.85,
                     },
                 };
@@ -325,7 +508,7 @@
                         'text-field': ['get', 'n'],
                         'text-font': ['Noto Sans Regular'],
                         'text-size': 9.5,
-                        'text-offset': [0, 0.85],
+                        'text-offset': [0, 0.95],
                         'text-anchor': 'top',
                         'visibility': t4LblVis,
                     },
@@ -337,27 +520,8 @@
                 }, beforeLabels);
             }
 
-            bindLayerInteractions(LYR_T4_DOTS, (e) => {
-                const f = e.features && e.features[0];
-                if (!f) return;
-                const p = f.properties || {};
-                const cats = (window.SHIPWRECKS_DATA && window.SHIPWRECKS_DATA.categories) || DEFAULT_CATEGORIES;
-                showWreckInfo({
-                    id: `ADM_${p.id || ''}`,
-                    admiraltyId: p.id || '',
-                    name: p.n || `Admiralty Wreck #${p.id || ''}`,
-                    catName: cats[p.c] || 'Other/Unknown',
-                    country: p.f || '',
-                    type: p.t || '',
-                    year: p.y != null ? p.y : '',
-                    depth_m: p.d != null ? p.d : '',
-                    deaths: '',
-                    cause: '',
-                    wiki_slug: '',
-                    tier: 4,
-                }, e.lngLat);
-            });
-
+            ensureHoverLayer();
+            bindMapInteractions();
             t4Mounted = true;
             return true;
         } catch (err) {
@@ -432,8 +596,11 @@
         }
         if (map.getLayer(LYR_T4_DOTS)) map.setLayoutProperty(LYR_T4_DOTS, 'visibility', t4Vis);
         if (map.getLayer(LYR_T4_LABELS)) map.setLayoutProperty(LYR_T4_LABELS, 'visibility', t4LblVis);
+        if (map.getLayer(LYR_HOVER)) map.setLayoutProperty(LYR_HOVER, 'visibility', t13Vis);
 
         if (!isVisible) {
+            setHoveredWreck(null);
+            map.getCanvas().style.cursor = '';
             if (activePopup) {
                 activePopup.remove();
                 activePopup = null;
@@ -450,6 +617,7 @@
     function syncFilters() {
         if (typeof map === 'undefined' || !map) return;
 
+        setHoveredWreck(null);
         for (const cfg of T13_TIERS) {
             const f = buildTierFilter(cfg.tier);
             if (map.getLayer(cfg.dotsId)) map.setFilter(cfg.dotsId, f);
@@ -488,6 +656,7 @@
 
     window.toggleShipwreckT4 = function (checked) {
         showT4 = !!checked;
+        setHoveredWreck(null);
         if (showT4 && isVisible) {
             ensureT4Layers();
             syncFilters();
