@@ -481,6 +481,10 @@
         }
     }
 
+window.isDefaultWorldTopoVariant = function () {
+    return (state.baseStyleVariant.worldTopo || 'default') === 'default';
+};
+
     function syncImageryTopoLayer() {
         if (typeof map === 'undefined' || !map) return;
         if (getCurrentBaseLayer() !== 'usgsImagery') return;
@@ -533,6 +537,7 @@
                 renderBaseStylePanel(baseKey);
                 applyMapTilerBasemapVariant(baseKey);
                 if (baseKey === 'usgsImagery') syncImageryTopoLayer();
+                if (typeof window.updateLabelsOverlay === 'function') window.updateLabelsOverlay();
             });
 
             const textWrap = document.createElement('div');

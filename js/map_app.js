@@ -236,6 +236,8 @@ function updateWorldTopoSubLayers() {
         map.setPaintProperty('lyr-usgs-topo', 'raster-opacity', 1.0);
         map.setLayoutProperty('lyr-usgs-topo', 'visibility', useUsQuad ? 'visible' : 'none');
     }
+
+    updateLabelsOverlay();
 }
 
 function updateShadedReliefSubLayers() {
@@ -262,11 +264,45 @@ function toggleShadedReliefDem() {
 }
 
 function updateLabelsOverlay() {
-    const mainOn   = !!document.getElementById('toggle-labels')?.checked;
-    const roadsOn  = document.getElementById('toggle-ovl-roads')?.checked ?? true;
-    const boundsOn = document.getElementById('toggle-ovl-boundaries')?.checked ?? true;
-    const usgsChk  = document.getElementById('toggle-ovl-usgs-imagery');
-    const usgsWrap = document.getElementById('ovl-usgs-imagery-wrap');
+    const mainChk   = document.getElementById('toggle-labels');
+    const roadsChk  = document.getElementById('toggle-ovl-roads');
+    const boundsChk = document.getElementById('toggle-ovl-boundaries');
+    const usgsChk   = document.getElementById('toggle-ovl-usgs-imagery');
+    const usgsWrap  = document.getElementById('ovl-usgs-imagery-wrap');
+    const card      = mainChk?.closest('.layer-card');
+
+    const isDefaultTopo =
+        typeof window.isDefaultWorldTopoVariant !== 'function' || window.isDefaultWorldTopoVariant();
+    const isOsmActive =
+        currentActiveLayer === 'worldTopo' &&
+        isDefaultTopo &&
+        !!document.getElementById('toggle-world-osm')?.checked;
+
+    const mainOn   = !!mainChk?.checked && !isOsmActive;
+    const roadsOn  = roadsChk?.checked ?? true;
+    const boundsOn = boundsChk?.checked ?? true;
+
+    if (mainChk) mainChk.disabled = isOsmActive;
+    if (roadsChk) roadsChk.disabled = isOsmActive;
+    if (boundsChk) boundsChk.disabled = isOsmActive;
+
+    if (card) {
+        card.classList.toggle('opacity-50', isOsmActive);
+        card.style.cursor = isOsmActive ? 'not-allowed' : '';
+        card.title = isOsmActive
+            ? 'Disabled while OpenStreetMap is checked (uncheck OpenStreetMap to re-enable)'
+            : '';
+
+        let noteEl = document.getElementById('ovl-labels-osm-note');
+        if (!noteEl && isOsmActive) {
+            noteEl = document.createElement('p');
+            noteEl.id = 'ovl-labels-osm-note';
+            noteEl.className = 'text-[10px] text-amber-700 font-medium pt-0.5';
+            noteEl.textContent = 'Disabled while OpenStreetMap is checked.';
+            card.appendChild(noteEl);
+        }
+        if (noteEl) noteEl.classList.toggle('hidden', !isOsmActive);
+    }
 
     const isEsriImagery = currentActiveLayer === 'usgsImagery';
 
