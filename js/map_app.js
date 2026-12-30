@@ -19,7 +19,7 @@ const basemapLayerGroups = {
 
 const layerTitles = {
     worldTopo:    'Global World Topo',
-    usgsImagery:  'Imagery + Topo Hybrid',
+    usgsImagery:  'Esri Imagery',
     shadedRelief: 'Shaded Relief',
     darkCarto:    'Minimalist View',
 };
@@ -268,9 +268,7 @@ function updateLabelsOverlay() {
     const usgsChk  = document.getElementById('toggle-ovl-usgs-imagery');
     const usgsWrap = document.getElementById('ovl-usgs-imagery-wrap');
 
-    const isEsriImagery =
-        currentActiveLayer === 'usgsImagery' &&
-        (typeof window.isDefaultImageryVariant !== 'function' || window.isDefaultImageryVariant());
+    const isEsriImagery = currentActiveLayer === 'usgsImagery';
 
     if (map.getLayer('lyr-ovl-transport')) {
         map.setLayoutProperty('lyr-ovl-transport', 'visibility', (mainOn && roadsOn) ? 'visible' : 'none');

@@ -1,13 +1,16 @@
 /*************************************************************************
  * OPENBASE.JS — Live AWS Terrarium / MapTiler Terrain-RGB DEM & Hillshade
- *               + MapTiler Basemap Style Variants on Base Tab
+ *               + Basemap Style Variants on Base Tab
  * - Base tab (#tab-panel-base):
  *     • Shaded Relief: Land/Ocean colormaps, High-Res Terrain (MapTiler),
  *       Sat/Brt, Stretch, Lowland Boost, Fit Land/Global/Auto-Fit,
  *       Flood/Sea Level, Opacity.
- *     • Dark Carto: Default Dark Carto + MapTiler Backdrop, Toner, Ocean, Aquarelle.
- *     • Imagery: Default Esri Imagery + Topo + MapTiler Satellite Hybrid, Satellite Plain.
- *     • Topo: Default OSM / 2020 Street / US Quad + MapTiler Topo.
+ *     • Minimalist View (Dark Carto): Default Esri Dark Gray + MapTiler
+ *       Backdrop, Toner, Ocean, Aquarelle, Winter, Base.
+ *     • Imagery: Esri World Imagery (clean default; Roads, Boundaries &
+ *       USGS NAIP Imagery toggled on the Overlays tab).
+ *     • Topo: Default OSM / 2020 Street / US Quad + MapTiler Topo,
+ *       Streets, Outdoor.
  * - Overlays tab (#toggle-hillshade): Global DEM hillshade across all
  *   basemaps (paused over plain Esri Shaded Relief) with separate
  *   remembered strengths and Ocean shade masking when Shaded Relief +
@@ -26,10 +29,11 @@
     const MAPTILER_TERRAIN_URL =
         `https://api.maptiler.com/tiles/terrain-rgb-v2/{z}/{x}/{y}.webp?key=${MAPTILER_API_KEY}`;
 
-    // MapTiler raster style endpoints (256px) for non-DEM basemap tabs
+    // Basemap style options for non-DEM Base tab views
     const MAPTILER_STYLES = {
         darkCarto: {
             title: 'Minimalist View Styles',
+            badge: 'MapTiler',
             defaultLabel: 'Minimalist Dark (Default)',
             options: [
                 { id: 'default', label: 'Minimalist Dark (Default)', desc: 'Current Esri Dark Gray Canvas' },
@@ -43,15 +47,15 @@
         },
         usgsImagery: {
             title: 'Imagery Styles',
-            defaultLabel: 'Esri Imagery + Topo (Default)',
+            badge: 'Esri',
+            defaultLabel: 'Esri Imagery (Default)',
             options: [
-                { id: 'default', label: 'Esri Imagery', desc: 'Current Esri hybrid + labels' },
-                { id: 'hybrid', label: 'Satellite Hybrid', desc: 'MapTiler satellite with labels & roads', url: `https://api.maptiler.com/maps/hybrid/256/{z}/{x}/{y}.jpg?key=${MAPTILER_API_KEY}` },
-                { id: 'satellite', label: 'Satellite Plain', desc: 'MapTiler clean imagery (no labels)', url: `https://api.maptiler.com/maps/satellite/256/{z}/{x}/{y}.jpg?key=${MAPTILER_API_KEY}` }
+                { id: 'default', label: 'Esri Imagery (Default)', desc: 'Global Esri / Maxar World Imagery (no quota)' }
             ]
         },
         worldTopo: {
             title: 'Topographic Styles',
+            badge: 'MapTiler',
             defaultLabel: 'Standard Topo (Default)',
             options: [
                 { id: 'default', label: 'Standard Topo (Default)', desc: 'Current OSM / 2020 Street / US Quad' },
@@ -205,7 +209,7 @@
                     <i class="fa-solid fa-layer-group text-sky-600 text-xs"></i>
                     <span id="base-style-title">Map Styles</span>
                 </div>
-                <span class="font-mono-code text-[9.5px] px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-600">MapTiler</span>
+                <span id="base-style-badge" class="font-mono-code text-[9.5px] px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-600">MapTiler</span>
             </div>
             <div id="base-style-options" class="space-y-1.5"></div>
         </div>
@@ -373,7 +377,7 @@
         layerOpacity: 100,
         floodOn: false,
         floodLevel: 0,
-        // Remembered MapTiler style per basemap card
+        // Remembered style variant per basemap card
         baseStyleVariant: {
             darkCarto: 'default',
             usgsImagery: 'default',
@@ -415,7 +419,7 @@
     }
 
     /*********************************************************************
-     * 2B. MAPTILER BASEMAP VARIANT LAYER MANAGEMENT
+     * 2B. BASEMAP VARIANT LAYER MANAGEMENT
      *********************************************************************/
     function hideAllMapTilerStyleLayers() {
         if (typeof map === 'undefined' || !map) return;
@@ -477,7 +481,6 @@
         }
     }
 
-
     function syncImageryTopoLayer() {
         if (typeof map === 'undefined' || !map) return;
         if (getCurrentBaseLayer() !== 'usgsImagery') return;
@@ -493,10 +496,10 @@
         }
     }
 
-
     function renderBaseStylePanel(baseKey) {
         const panel = document.getElementById('base-style-panel');
         const titleEl = document.getElementById('base-style-title');
+        const badgeEl = document.getElementById('base-style-badge');
         const listEl = document.getElementById('base-style-options');
         if (!panel || !titleEl || !listEl) return;
 
@@ -508,6 +511,7 @@
 
         panel.classList.remove('hidden');
         titleEl.textContent = cfg.title;
+        if (badgeEl) badgeEl.textContent = cfg.badge || 'MapTiler';
         listEl.innerHTML = '';
 
         const activeId = state.baseStyleVariant[baseKey] || 'default';
@@ -990,6 +994,7 @@
         const baseLayer = getCurrentBaseLayer();
         const isShaded = baseLayer === 'shadedRelief';
         const hasStyleVariants = !!MAPTILER_STYLES[baseLayer];
+        const hasBaseTab = isShaded || hasStyleVariants;
         const tabBtn = document.getElementById('tab-btn-base');
         const demChk = document.getElementById('toggle-shaded-dem');
         const colorElevOn = !demChk || demChk.checked;
@@ -997,7 +1002,10 @@
         const hsAllowed = !isShaded || colorElevOn;
 
         // Keep Base tab visible for Shaded Relief, Dark Carto, Imagery, and Topo
-        if (tabBtn) tabBtn.classList.toggle('hidden', !(isShaded || hasStyleVariants));
+        if (tabBtn) tabBtn.classList.toggle('hidden', !hasBaseTab);
+        if (!hasBaseTab && !panelMount.classList.contains('hidden')) {
+            setActiveTab('overlays');
+        }
 
         const disabledBanner = document.getElementById('base-disabled-banner');
         if (disabledBanner) disabledBanner.classList.toggle('hidden', !(isShaded && !colorElevOn));
@@ -1059,15 +1067,6 @@
     if (typeof window.toggleShadedReliefDem === 'function') {
         const origToggleDem = window.toggleShadedReliefDem;
         window.toggleShadedReliefDem = function () { const res = origToggleDem(); syncBaseTabAndLayers(); return res; };
-    }
-
-    if (typeof window.toggleOverlay === 'function') {
-        const origToggleOverlay = window.toggleOverlay;
-        window.toggleOverlay = function (key, enabled) {
-            const res = origToggleOverlay(key, enabled);
-            if (key === 'labels') syncImageryTopoLayer(!!enabled);
-            return res;
-        };
     }
 
     window.openBaseTab = function (e) {
@@ -1209,7 +1208,7 @@
     });
     document.getElementById('base-chk-maptiler').addEventListener('change', (e) => {
         state.useMapTiler = e.target.checked;
-        if (state.useMapTiler && MAPTILER_API_KEY === '09VRpGX0eF0WUoTFdDNY') {
+        if (state.useMapTiler && MAPTILER_API_KEY === 'YOUR_MAPTILER_API_KEY') {
             alert('Please replace YOUR_MAPTILER_API_KEY in openbase.js with your MapTiler API key.');
             state.useMapTiler = false; e.target.checked = false; return;
         }
