@@ -1,0 +1,18 @@
+{
+  "checked": {
+    "cities": true,
+    "mountains": true,
+    "museums": true,
+    "parks": true,
+    "religious": true,
+    "universities": true,
+    "volcanoes": true
+  },
+  "gpkg_path": "/home/billx/WORK/VIBE Start/wikipedia/wiki_places.gpkg",
+  "other_min_inlinks": 15,
+  "out_dir": "/home/billx/WORK/VIBE Start/wikipedia",
+  "parquet_path": "/home/billx/WORK/VIBE Start/wikipedia/wikipedia_geotagged.parquet",
+  "parquet_url": "https://github.com/Shane98c/wiki-geoparquet/releases/latest/download/wikipedia_geotagged.parquet",
+  "save_other": false,
+  "save_temp": true
+}
